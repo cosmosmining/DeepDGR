@@ -1,0 +1,61 @@
+[   0.000] 
+[   0.000] 
+[   0.000] GLOBAL ROUTER CUGR
+[   0.000] 
+[   0.000] 
+[   0.000] lef file: /home/chiungct/Differentiable-Global-Router/cu-gr-2/benchmark/test/ispd18_test8_metal5/ispd18_test8_metal5.input.lef
+[   0.000] def file: /home/chiungct/Differentiable-Global-Router/cu-gr-2/benchmark/test/ispd18_test8_metal5/ispd18_test8_metal5.input.def
+[   0.000] output  : /home/chiungct/Differentiable-Global-Router/cu-gr-2/benchmark/test/ispd18_test8/ispd18_test8.output_cugr2_baseline
+[   0.000] dgr file : 
+[   0.000] threads : 1
+[   0.000] sort    : 0
+[   0.000] phase2  : 1
+[   0.000] consider_via  : 1
+[   0.000] 
+[   0.000] parsing...
+[   0.000] - - - - - - - - - -
+[   3.975] Rsyn finished loading lef/def
+[   4.969] Finished reading lef/def
+[   4.969] MEM: cur=495.934MB, peak=495.934MB
+[   4.969] 
+[   4.969] design statistics
+[   4.969] - - - - - - - - - -
+[   4.969] lib DBU:             2000
+[   4.969] die region (in DBU): [x: (0, 2716400), y: (0, 2650880)]
+[   4.969] num of cells:        192003
+[   4.969] num of ports:        1211
+[   4.969] num of nets :        179863
+[   4.969] num of special nets: 0
+[   4.969] gcell grid:          905 x 883 x 5
+[   4.969] 
+[   7.500] stage 1: pattern routing
+[  19.869] 0 / 179863 nets are DGR trees.
+[  20.375] 13864 / 179863 nets have overflows.
+[  20.375] 
+[  20.375] stage 2: pattern routing with possible detours
+[  31.027] 2579 / 179863 nets have overflows.
+[  31.027] 
+[  31.027] stage 3: maze routing on sparsified routing graph
+[  36.902] 0 / 179863 nets have overflows.
+[  36.902] 
+[  36.902] routing statistics
+[  36.902] - - - - - - - - - -
+[  39.247] wire length (metric):  62166994
+[  39.247] total via count:       2184120
+[  39.247] total wire overflow:   0
+[  39.247] 
+[  39.247] min resource: -0.773333
+[  39.247] bottleneck:   (3, 614, 348)
+[  39.247] 
+[  39.247] writing heatmap to file...
+[  40.946] generating route guides...
+[  45.745] total area of pin access patches: 33806916
+[  45.745] total area of wire segment patches: 770949
+[  45.745] 
+[  45.745] writing output...
+[  45.870] finished writing output...
+[  45.871] 
+[  45.871] Terminated.
+[  45.871] - - - - - - - - - -
+[  45.871] MEM: cur=740.789MB, peak=1382.3MB
+[  45.871] 

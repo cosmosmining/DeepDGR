@@ -1,0 +1,64 @@
+[   0.000] 
+[   0.000] 
+[   0.000] GLOBAL ROUTER CUGR
+[   0.000] 
+[   0.000] 
+[   0.000] lef file: /home/weili3/Differentiable-Global-Router/cu-gr-2/benchmark/test/ispd19_test8_metal5/ispd19_test8_metal5.input.lef
+[   0.000] def file: /home/weili3/Differentiable-Global-Router/cu-gr-2/benchmark/test/ispd19_test8_metal5/ispd19_test8_metal5.input.def
+[   0.000] output  : /home/weili3/Differentiable-Global-Router/cu-gr-2/benchmark/test/ispd19_test8/ispd19_test8.expB_19_test8.guide
+[   0.000] dgr file : /home/weili3/Differentiable-Global-Router/CUGR2_guide/CUgr_ispd19_test8_metal5_expB_19_test8.txt
+[   0.000] threads : 1
+[   0.000] sort    : 1
+[   0.000] phase2  : 1
+[   0.000] consider_via  : 1
+[   0.000] 
+[   0.000] parsing...
+[   0.000] - - - - - - - - - -
+WARNING: Ignoring TRISTATE OUTPUT statement in pin ECK. Pin direction is replaced to OUTPUT [LEF CONTROL PARSER]
+[   3.871] Rsyn finished loading lef/def
+[   5.224] Finished reading lef/def
+[   5.224] MEM: cur=1453.63MB, peak=1483.63MB
+[   5.224] 
+[   5.224] design statistics
+[   5.224] - - - - - - - - - -
+[   5.224] lib DBU:             2000
+[   5.224] die region (in DBU): [x: (0, 3606400), y: (0, 3416000)]
+[   5.224] num of cells:        539611
+[   5.224] num of ports:        3221
+[   5.224] num of nets :        537577
+[   5.224] num of special nets: 2
+[   5.224] gcell grid:          1202 x 1138 x 5
+[   5.224] 
+[   7.332] stage 1: pattern routing
+[   7.332] reading dgr result...
+[   8.639] finish reading dgr result...
+[  17.830] 0 / 537577 nets are DGR trees.
+[  18.613] 6678 / 537577 nets have overflows.
+[  18.613] 
+[  18.613] stage 2: pattern routing with possible detours
+[  21.397] 3175 / 537577 nets have overflows.
+[  21.397] 
+[  21.398] stage 3: maze routing on sparsified routing graph
+[  27.717] 29 / 537577 nets have overflows.
+[  27.717] 
+[  27.717] routing statistics
+[  27.717] - - - - - - - - - -
+[  29.210] wire length (metric):  176300749
+[  29.210] total via count:       6154991
+[  29.210] total wire overflow:   9
+[  29.210] 
+[  29.210] min resource: -2.46
+[  29.210] bottleneck:   (1, 609, 1029)
+[  29.210] 
+[  29.210] writing heatmap to file...
+[  29.962] generating route guides...
+[  34.392] total area of pin access patches: 90882567
+[  34.392] total area of wire segment patches: 1500379
+[  34.392] 
+[  34.392] writing output...
+[  34.461] finished writing output...
+[  34.462] 
+[  34.462] Terminated.
+[  34.462] - - - - - - - - - -
+[  34.462] MEM: cur=2315.59MB, peak=4131.33MB
+[  34.463] 

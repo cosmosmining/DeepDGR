@@ -1,0 +1,62 @@
+======================================================================
+  deepdgr_gnn_multi.py  —  Multi-benchmark GNN Training
+======================================================================
+  train: ispd18_test5_metal5_graph.pt  +  ispd18_test5_metal5_teacher.npz
+  test:  ispd18_test5_metal5_graph.pt
+  hidden=32  layers=2  epochs=5000  lr=0.003  normalize=True  device=cuda:0
+
+[Phase 1] Loading training data...
+  Loading graph:  ispd18_test5_metal5_graph.pt
+  Loading target: ispd18_test5_metal5_teacher.npz
+    candidates=365,973  prob=[0.0000, 1.0000]
+
+[Phase 2] Loading test data...
+  Loading graph:  ispd18_test5_metal5_graph.pt
+  Loading target: ispd18_test5_metal5_teacher.npz
+    candidates=365,973  prob=[0.0000, 1.0000]
+
+[Phase 3] Training...
+
+  Model: DeepDGR_GNN  grid_in=4  cand_in=4  hidden=32  layers=2
+  Params: -1
+
+  Training on 1 benchmark(s)  epochs=5000  lr=0.003  device=cuda:0
+  Memory strategy: gradient accumulation (1 graph on GPU at a time)
+       E   TrainLoss   TrainAcc   TestLoss   TestAcc       t
+  ──────  ──────────  ─────────  ─────────  ────────  ──────
+       1   8208.2988      0.694  8207.4863     0.702      0s
+     200   7606.4043      0.718  7604.4316     0.718     29s
+     400   7445.7183      0.721  7445.7432     0.721     57s
+     600   7381.2227      0.721  7380.6763     0.721     86s
+     800   7340.1777      0.722  7340.0249     0.722    114s
+    1000   7309.3550      0.722  7309.4053     0.722    143s
+    1200   7283.1885      0.723  7283.1099     0.723    172s
+    1400   7259.7271      0.723  7259.7407     0.723    200s
+    1600   7231.3892      0.723  7231.3379     0.724    229s
+    1800   7200.4282      0.724  7200.1475     0.724    257s
+    2000   7177.2896      0.724  7176.8457     0.724    285s
+    2200   7155.7388      0.725  7155.9243     0.725    314s
+    2400   7132.4443      0.725  7132.7271     0.725    342s
+    2600   7121.1450      0.725  7120.6548     0.725    369s
+    2800   7106.5781      0.726  7107.1724     0.726    396s
+    3000   7098.9785      0.726  7097.9863     0.726    425s
+    3200   7092.0713      0.726  7092.5283     0.726    452s
+    3400   7085.8296      0.726  7085.8857     0.726    479s
+    3600   7080.3350      0.726  7080.3135     0.726    506s
+    3800   7076.0547      0.726  7075.7676     0.726    533s
+    4000   7072.3306      0.726  7072.3242     0.726    560s
+    4200   7069.7505      0.726  7069.7417     0.726    587s
+    4400   7067.9053      0.726  7067.9048     0.726    614s
+    4600   7066.7988      0.726  7066.7886     0.726    642s
+    4800   7066.1641      0.726  7066.1631     0.726    669s
+    5000   7065.7661      0.726  7065.7646     0.726    696s
+
+  Training done. Best train loss: 7065.7661
+
+[Phase 4] Exporting warm-start...
+  [GNN] Exported warmstart -> ./test.npt
+        shape=(365973,)  min=-0.909  max=0.909  std=0.091
+
+======================================================================
+  DONE
+======================================================================

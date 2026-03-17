@@ -1,0 +1,68 @@
+[21:40:39] =================================================================
+[21:40:39]   run_multi_gnn_lite.py  —  Memory-Safe Multi-Benchmark GNN
+[21:40:39] =================================================================
+[21:40:39]   Benchmarks (3):  ['18_test5', '18_test8', '18_test10']
+[21:40:39]   Experiments: ['B']
+[21:40:39]   GNN config:  hidden=32  layers=2  epochs=500  lr=0.003
+[21:40:39]   DGR config:  iter=2000  pattern=1
+[21:40:39]   Output dir:  /home/chiungct/Differentiable-Global-Router/multi_gnn
+[21:40:39]   OOM retry:   max=3  delay=30s  min_free=4000MB
+[21:40:39]   Memory:      AMP=True  grad_checkpoint=True  grad_accum=True
+[21:40:39] Prerequisites OK — 3 benchmarks ready.
+[21:40:39]   [WARN] nvidia-smi failed: invalid literal for int() with base 10: 'Unable to determine the device handle for GPU2: 0000:1C:00.0: Unknown Error'
+[21:40:39]   GPU memory status:
+[21:40:39]     GPU 0: 0 MB free ✗ (low)
+[21:40:39]   [WARN] No GPU ≥ 4000 MB. Using GPU 0 (0 MB)
+[21:40:39] 
+  Initial GPU: cuda:0
+[21:40:39] 
+█████████████████████████████████████████████████████████████████
+[21:40:39]   EXP B: Leave-One-Out — multi-benchmark → zero-shot transfer
+[21:40:39] █████████████████████████████████████████████████████████████████
+[21:40:39] 
+  [18_test5] Train on [18_test8+18_test10] → eval on 18_test5
+[21:40:39]   [WARN] nvidia-smi failed: invalid literal for int() with base 10: 'Unable to determine the device handle for GPU2: 0000:1C:00.0: Unknown Error'
+[21:40:39]   GPU memory status:
+[21:40:39]     GPU 0: 0 MB free ✗ (low)
+[21:40:39]   [WARN] No GPU ≥ 4000 MB. Using GPU 0 (0 MB)
+[21:40:39]   SKIP (exists): ExpB GNN [all-18_test5→18_test5] (attempt 1)
+[21:40:39]   SKIP (exists): DGR [multi_expB_18_test5] (attempt 1)
+[21:40:39] 
+  [18_test8] Train on [18_test5+18_test10] → eval on 18_test8
+[21:40:39]   [WARN] nvidia-smi failed: invalid literal for int() with base 10: 'Unable to determine the device handle for GPU2: 0000:1C:00.0: Unknown Error'
+[21:40:39]   GPU memory status:
+[21:40:39]     GPU 0: 0 MB free ✗ (low)
+[21:40:39]   [WARN] No GPU ≥ 4000 MB. Using GPU 0 (0 MB)
+[21:40:39]   SKIP (exists): ExpB GNN [all-18_test8→18_test8] (attempt 1)
+[21:40:39]   SKIP (exists): DGR [multi_expB_18_test8] (attempt 1)
+[21:40:39] 
+  [18_test10] Train on [18_test5+18_test8] → eval on 18_test10
+[21:40:39]   [WARN] nvidia-smi failed: invalid literal for int() with base 10: 'Unable to determine the device handle for GPU2: 0000:1C:00.0: Unknown Error'
+[21:40:39]   GPU memory status:
+[21:40:39]     GPU 0: 0 MB free ✗ (low)
+[21:40:39]   [WARN] No GPU ≥ 4000 MB. Using GPU 0 (0 MB)
+[21:40:39]   SKIP (exists): ExpB GNN [all-18_test10→18_test10] (attempt 1)
+[21:40:39]   SKIP (exists): DGR [multi_expB_18_test10] (attempt 1)
+[21:40:39] 
+─────────────────────────────────────────────────────────────────
+[21:40:39]   SUMMARY: Exp B: Leave-One-Out
+[21:40:39] ─────────────────────────────────────────────────────────────────
+[21:40:39]   Benchmark             Status         GNN(s)   DGR(s)
+[21:40:39]   ────────────────────  ────────────  ───────  ───────
+[21:40:39]   18_test5              ok                  0        0
+[21:40:39]   18_test8              ok                  0        0
+[21:40:39]   18_test10             ok                  0        0
+[21:40:39] 
+  Total wall time: 0s (0.0 min)
+[21:40:39] 
+=================================================================
+[21:40:39]   FINAL COMPARISON TABLE
+[21:40:39] =================================================================
+[21:40:39]   Benchmark      ExpA:single    ExpB:LOO    ExpC:all
+[21:40:39]   ────────────  ────────────  ──────────  ──────────
+[21:40:39]   18_test5              skip          ok        skip
+[21:40:39]   18_test8              skip          ok        skip
+[21:40:39]   18_test10             skip          ok        skip
+[21:40:39] 
+  DGR results in: /home/chiungct/Differentiable-Global-Router/multi_gnn/exp[ABC]_*_dgr.npz
+[21:40:39] =================================================================

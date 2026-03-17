@@ -5,3 +5,6 @@ CUGR2_guide
 tmp
 ray_results
 *.out
+*.pth
+*.npz
+*.pt

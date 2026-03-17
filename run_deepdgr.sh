@@ -1,0 +1,1 @@
+python3 -u run_cross_benchmark_full.py 2>&1 | tee cross_full.log
