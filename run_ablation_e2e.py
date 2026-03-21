@@ -30,7 +30,7 @@ import time
 import subprocess
 import re
 
-DGR_DIR  = "/home/chiungct/Differentiable-Global-Router"
+DGR_DIR  = "/home/weili3/Differentiable-Global-Router"
 DATA_DIR = f"{DGR_DIR}/cu-gr-2/run"
 
 SMALL_BENCHMARKS = [
