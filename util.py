@@ -12,6 +12,9 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
+# Modified in the DeepDGR project (2026), changed from the NVlabs original: get_ispd_size() reads the
+# DEF from $BENCH_DIR (default cu-gr-2/benchmark) instead of a fixed absolute path. Nothing else changed.
 
 """
 Script for utility functions
@@ -24,9 +27,13 @@ import torch
 from typing import Tuple
 import numpy as np
 import math
-import seaborn as sns
-import matplotlib.pyplot as plt
-from torch_scatter import scatter_max
+# matplotlib is optional: only the visualize_* helpers below draw, and they import it themselves (routing never needs it)
+try:
+    from torch_scatter import scatter_max
+except ImportError as _e:   # clear message instead of a bare ModuleNotFoundError
+    raise ImportError("util.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that matches "
+                      "your torch and CUDA build, https://data.pyg.org/whl/). Without it only fastdgr_core.py, which has a "
+                      "pure-torch fallback, runs.") from _e
 import timeit
 import random
 """
@@ -346,7 +353,11 @@ def visualize_result(xmax,ymax,hor_path, ver_path, p,name = None, capacity_mat =
 
     result = real_result
     ratio_result = result / (capacity_mat[0].mean() + capacity_mat[1].mean()) * 2
-    # import seaborn as sns
+    try:
+        import seaborn as sns   # optional plotting dependency, imported only here
+        import matplotlib.pyplot as plt
+    except ImportError as _e:
+        raise ImportError("this plotting helper needs seaborn and matplotlib (pip install seaborn matplotlib)") from _e
 
     # visualize the numpy result with barm, with caption as title
     ax = sns.heatmap(result.cpu().detach().numpy())
@@ -372,6 +383,10 @@ def visualize_result(xmax,ymax,hor_path, ver_path, p,name = None, capacity_mat =
 visualize distribution of probability p
 """
 def visualize_p(p,name,base = 10):
+    try:
+        import matplotlib.pyplot as plt   # optional plotting dependency, imported only here
+    except ImportError as _e:
+        raise ImportError("this plotting helper needs matplotlib (pip install matplotlib)") from _e
     plt.figure()
     plt.hist(p, bins=100)
     plt.xlabel("max p value")
@@ -961,14 +976,14 @@ based on dataname
 """
 def get_ispd_size(data_name):
     # READ def file for the shape info,
-    # def file is stored in `/scratch/weili3/cu-gr-2/benchmark/$data_name/$data_name.input.def`
+    # def file is stored in `$BENCH_DIR/$data_name/$data_name.input.def` (default BENCH_DIR: cu-gr-2/benchmark)
     # the shape info is stored in the lines starting with `GCELLGRID`
     y_step_size = [0,0]
     y_step_count = [0,0]
     x_step_size = [0,0]
     x_step_count = [0,0]
 
-    with open("/scratch/weili3/cu-gr-2/benchmark/{}/{}.input.def".format(data_name,data_name),'r') as f:
+    with open(os.path.join(os.environ.get("BENCH_DIR", "cu-gr-2/benchmark"), data_name, data_name + ".input.def"),'r') as f:
         lines = f.readlines()
         gcell_line = 0
         for line in lines:

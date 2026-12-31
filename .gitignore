@@ -1,10 +1,34 @@
+# Python
+__pycache__/
 *.pyc
-CUGR2_guide
-*.png
-*.csv
-tmp
-ray_results
-*.out
-*.pth
-*.npz
+
+# working folders of the DGR scripts (candidate-pool caches, generated guides)
+tmp/*
+!tmp/.gitkeep
+CUGR2_guide/*
+!CUGR2_guide/.gitkeep
+step1.csv
+
+# preprocessed benchmarks, warm starts, teacher targets, trained models (only gnn_all6_robust.pth is kept)
 *.pt
+*.npz
+*.npy
+*.pth
+!gnn_all6_robust.pth
+
+# router build and benchmark inputs (user-provided, see EXTERNALS.md and docs/BENCHMARKS.md)
+cu-gr-2
+
+# run outputs
+experiments/*
+!experiments/cugr2_tune/
+experiments/cugr2_tune/*
+!experiments/cugr2_tune/iso_clean.csv
+RESULTS/figs/
+smoke_work/
+logs/
+validation_out/
+synthdata/
+compact/
+*.log
+*.so

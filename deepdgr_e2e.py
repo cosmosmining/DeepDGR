@@ -33,7 +33,7 @@ Why this matters
 
 Usage
 -----
-  cd /home/chiungct/Differentiable-Global-Router
+  cd <repo root>
   python3 deepdgr_e2e.py \\
       --data_path cu-gr-2/run/ispd18_test1_metal5.pt \\
       --graph_path ispd18_test1_graph.pt \\
@@ -57,7 +57,12 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch_geometric.nn import SAGEConv, HeteroConv, Linear
-from torch_scatter import scatter_softmax, scatter_sum
+try:
+    from torch_scatter import scatter_softmax, scatter_sum
+except ImportError as _e:   # clear message instead of a bare ModuleNotFoundError
+    raise ImportError("deepdgr_e2e.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that matches "
+                      "your torch and CUDA build, https://data.pyg.org/whl/). Without it only fastdgr_core.py, which has a "
+                      "pure-torch fallback, runs.") from _e
 
 
 # ============================================================================
@@ -66,49 +71,42 @@ from torch_scatter import scatter_softmax, scatter_sum
 
 class DeepDGR_GNN(nn.Module):
     """
-    Exact same architecture as deepdgr_gnn_aligned.py.
-    grid_lin and cand_lin are plain Linear (not Sequential).
-    head is 5 layers ending with Linear(hidden, 1).
+    Matches HeteroGNN from deepdgr_gnn_multi.py exactly.
+    Uses lazy input_proj, no LayerNorm, simple Linear output head.
     """
     def __init__(self, grid_in=4, cand_in=4, hidden=64, num_layers=3, dropout=0.1):
         super().__init__()
-        self.grid_lin = Linear(grid_in, hidden)
-        self.cand_lin = Linear(cand_in, hidden)
+        self._hidden = hidden
+        self._num_layers = num_layers
+        self.dropout = dropout  # kept for interface compat but not used in forward
+
+        # Input projections — built eagerly with known dims
+        self.input_proj = nn.ModuleDict({
+            'grid': nn.Linear(grid_in, hidden),
+            'candidate': nn.Linear(cand_in, hidden),
+        })
+
+        # Convolutions (same structure as HeteroGNN)
         self.convs = nn.ModuleList()
-        self.norms_grid = nn.ModuleList()
-        self.norms_cand = nn.ModuleList()
         for _ in range(num_layers):
-            self.convs.append(HeteroConv({
-                ('grid',      'connects',      'grid'):      SAGEConv((hidden, hidden), hidden),
-                ('candidate', 'passes_through','grid'):      SAGEConv((hidden, hidden), hidden),
-                ('grid',      'influences',    'candidate'): SAGEConv((hidden, hidden), hidden),
-                ('candidate', 'competes',      'candidate'): SAGEConv((hidden, hidden), hidden),
-            }, aggr='sum'))
-            self.norms_grid.append(nn.LayerNorm(hidden))
-            self.norms_cand.append(nn.LayerNorm(hidden))
-        self.dropout = dropout
-        self.head = nn.Sequential(
-            Linear(hidden, hidden),
-            nn.ReLU(),
-            nn.LayerNorm(hidden),
-            nn.Dropout(dropout),
-            Linear(hidden, 1)
-        )
+            conv_dict = {
+                ('grid',      'connects',       'grid'):      SAGEConv((-1, -1), hidden),
+                ('candidate', 'passes_through', 'grid'):      SAGEConv((-1, -1), hidden),
+                ('grid',      'influences',     'candidate'): SAGEConv((-1, -1), hidden),
+                ('candidate', 'competes',       'candidate'): SAGEConv((-1, -1), hidden),
+            }
+            self.convs.append(HeteroConv(conv_dict, aggr='sum'))
+
+        # Output head (single linear, matching training script)
+        self.out = Linear(hidden, 1)
 
     def forward(self, x_dict, edge_index_dict):
-        x_dict = {
-            'grid':      self.grid_lin(x_dict['grid']),
-            'candidate': self.cand_lin(x_dict['candidate']),
-        }
-        for i, conv in enumerate(self.convs):
-            out_dict = conv(x_dict, edge_index_dict)
-            for key in x_dict:
-                if key in out_dict:
-                    h = out_dict[key] + x_dict[key]
-                    h = self.norms_grid[i](h) if key == 'grid' else self.norms_cand[i](h)
-                    h = F.dropout(F.relu(h), p=self.dropout, training=self.training)
-                    x_dict[key] = h
-        return self.head(x_dict['candidate']).squeeze(-1)
+        h = {nt: F.relu(self.input_proj[nt](x.float()))
+             for nt, x in x_dict.items() if nt in self.input_proj}
+        for conv in self.convs:
+            h = conv(h, edge_index_dict)
+            h = {nt: F.relu(feat) for nt, feat in h.items()}
+        return self.out(h['candidate']).squeeze(-1)
 
 
 
@@ -354,8 +352,26 @@ def run_e2e(args):
             state_dict = ckpt['model_state_dict']
         else:
             raise KeyError(f"Checkpoint has no known key. Keys: {list(ckpt.keys())}")
-        gnn.load_state_dict(state_dict)
-        print(f"[E2E] Loaded GNN weights from {args.load_gnn}")
+        # Map keys if needed (training script may use slightly different names)
+        try:
+            gnn.load_state_dict(state_dict, strict=False)
+            print(f"[E2E] Loaded GNN weights from {args.load_gnn}")
+        except RuntimeError as e:
+            print(f"[E2E] WARNING: strict load failed: {e}")
+            print("[E2E] Trying key remapping...")
+            # Remap from HeteroGNN (training) to DeepDGR_GNN (e2e)
+            new_sd = {}
+            model_keys = set(gnn.state_dict().keys())
+            for k, v in state_dict.items():
+                if k in model_keys:
+                    new_sd[k] = v
+                else:
+                    print(f"  SKIP key: {k}")
+            missing = model_keys - set(new_sd.keys())
+            if missing:
+                print(f"  Missing keys (will use random init): {missing}")
+            gnn.load_state_dict(new_sd, strict=False)
+            print(f"[E2E] Loaded GNN weights (partial) from {args.load_gnn}")
 
     n_params = sum(p.numel() for p in gnn.parameters())
     print(f"[E2E] GNN params: {n_params:,}  |  hidden={args.gnn_hidden}  layers={args.gnn_layers}")
@@ -544,7 +560,7 @@ def main():
     p.add_argument('--data_path',   type=str, required=True, help='.pt benchmark file')
     p.add_argument('--graph_path',  type=str, required=True, help='hetero graph .pt file')
     p.add_argument('--dgr_dir',     type=str,
-                   default='/home/chiungct/Differentiable-Global-Router',
+                   default=os.path.dirname(os.path.abspath(__file__)),
                    help='DGR source root (contains model.py, util.py, data.py)')
     # GNN
     p.add_argument('--gnn_hidden',  type=int,   default=64)

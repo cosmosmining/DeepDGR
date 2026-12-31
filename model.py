@@ -15,9 +15,12 @@
 
 
 import torch
-from torch_scatter import scatter_softmax
-from torch_scatter import scatter_max
-from torch_scatter import scatter_min
+try:
+    from torch_scatter import scatter_softmax, scatter_max, scatter_min
+except ImportError as _e:   # clear message instead of a bare ModuleNotFoundError
+    raise ImportError("model.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that matches "
+                      "your torch and CUDA build, https://data.pyg.org/whl/). Without it only fastdgr_core.py, which has a "
+                      "pure-torch fallback, runs.") from _e
 import timeit
 # define torch NN model
 class Net(torch.nn.Module):
@@ -229,7 +232,7 @@ def objective_function(RoutingRegion, hor_path, ver_path,wire_length_count, via_
         wire_length_count: tensor, (n), n is the number of candidates
         p: tensor, (n), p[i] is the probability of the i_th candidate to be selected
         pow: bool, whether to use a power based function to calculate overflow rather than relu
-        add_via_in_overflow: bool, whether to add via congestion in overflow cost (demand = wire cost + \sqrt((via(u) + via (v))/2))
+        add_via_in_overflow: bool, whether to add via congestion in overflow cost (demand = wire cost + \\sqrt((via(u) + via (v))/2))
         hor_pin_demand: (xmax, ymax), the horizontal demand from physical pins at each gcell. Then value is an approximated per-layer demand
         ver_pin_demand: (xmax, ymax), the vertical demand from physical pins at each gcell. Then value is an approximated per-layer demand 
         hor_edge_length: (1, ymax - 1), the physical lenght of each horizontal edge

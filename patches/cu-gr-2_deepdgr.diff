@@ -1,0 +1,485 @@
+diff --git a/scripts/visualize_heatmap.py b/scripts/visualize_heatmap.py
+old mode 100755
+new mode 100644
+index 44db834..f5c26f8
+--- a/scripts/visualize_heatmap.py
++++ b/scripts/visualize_heatmap.py
+@@ -1,57 +1,201 @@
+-#!/usr/bin/env python3
+-import argparse
+-import matplotlib.pyplot as plt
+-import math
+-import os
+-
+-
+-
+-def visualize(heatmap_name):
+-    print('visializing heatmap...')
+-    file = open(heatmap_name, 'r')
+-    
+-    line = file.readline().split(' ')
+-    n_layers = int(line[0]);
+-    x_size = int(line[1]);
+-    y_size = int(line[2]);
+-    
+-    n_cols = 4
+-    n_rows = math.ceil(n_layers / n_cols)
+-    v_max = 10.0
+-    
+-    layer_names = []
+-    heatmaps = []
+-    
+-    for layer_idx in range(n_layers):
+-        layer_name = file.readline()
+-        heatmap = [[0.0 for x in range(x_size)] for y in range(y_size)]
+-        for y in range(y_size):
+-            line = file.readline().split(' ')
+-            for x in range(x_size):
+-                heatmap[y][x] = float(line[x])
+-        layer_names.append(layer_name)
+-        heatmaps.append(heatmap)
+-    
+-    fig_directory = 'figs'
+-    os.system('mkdir -p {}'.format(fig_directory))
+-    
+-    min_figsize = 10
+-    scale = 0.02
+-    for layer_idx in range(n_layers):
+-        fig = plt.figure(
+-            figsize=(
+-                max(x_size * scale, min_figsize), 
+-                max(y_size * scale, min_figsize)
+-            )
+-        )
+-        # plt.subplot(n_rows, n_cols, layer_idx + 1)
+-        plt.imshow(heatmaps[layer_idx], vmin=-v_max, vmax=v_max, cmap='coolwarm_r')
+-        plt.title(layer_names[layer_idx])
+-        
+-        ax = plt.gca()
+-        ax.invert_yaxis()
+-        cax = fig.add_axes([ax.get_position().x1 + 0.005, ax.get_position().y0, 0.005, ax.get_position().height])
+-        plt.colorbar(cax=cax)
+-        
+-        plt.savefig('{}/heatmap_{}.pdf'.format(fig_directory, layer_idx))
+-                
++#!/usr/bin/env python3
++"""
++CUGR2 Congestion Visualization & Diagnosis Tool
++
++Works with files CUGR2 already produces (heatmap.txt = capacity).
++If you apply the GridGraph.cpp patch, also uses demand.txt & resource.txt.
++
++Usage:
++    python visualize_heatmap.py --dir .
++    python visualize_heatmap.py --dir_a run_cugr2/ --dir_b run_deepdgr/ --label_a CUGR2 --label_b DeepDGR
++    python visualize_heatmap.py --parse_log baseline.log overflow_opt.log
++    python visualize_heatmap.py --capacity_only
++"""
++import argparse, math, os, sys, re
++import matplotlib
++matplotlib.use('Agg')
++import matplotlib.pyplot as plt
++import matplotlib.colors as mcolors
++import numpy as np
++
++
++def read_heatmap(filepath):
++    with open(filepath, 'r') as f:
++        header = f.readline().split()
++        n_layers, x_size, y_size = int(header[0]), int(header[1]), int(header[2])
++        layer_names, heatmaps = [], []
++        for _ in range(n_layers):
++            layer_names.append(f.readline().strip())
++            data = np.zeros((y_size, x_size))
++            for y in range(y_size):
++                vals = f.readline().split()
++                for x in range(x_size):
++                    data[y][x] = float(vals[x])
++            heatmaps.append(data)
++    return n_layers, x_size, y_size, layer_names, heatmaps
++
++
++def parse_cugr2_log(log_text):
++    results, current = [], {}
++    for line in log_text.splitlines():
++        m = re.search(r'def file:\s+.*/(\w+)\.input\.def', line)
++        if m:
++            if current: results.append(current)
++            current = {'benchmark': m.group(1)}
++        for pat, key, conv in [
++            (r'wire length \(metric\):\s+([\d.]+)', 'wirelength', float),
++            (r'total via count:\s+(\d+)', 'vias', int),
++            (r'total wire overflow:\s+(\d+)', 'overflow', int),
++            (r'min resource:\s+([-\d.]+)', 'min_resource', float),
++        ]:
++            m = re.search(pat, line)
++            if m: current[key] = conv(m.group(1))
++        m = re.search(r'(\d+)\s*/\s*\d+\s*nets have overflows', line)
++        if m:
++            c = int(m.group(1))
++            for k in ['stage1_of', 'stage2_of', 'stage3_of']:
++                if k not in current: current[k] = c; break
++    if current: results.append(current)
++    return results
++
++
++def make_overflow_cmap():
++    return mcolors.LinearSegmentedColormap.from_list('overflow',
++        ['#2166ac','#67a9cf','#d1e5f0','#ffffff','#fddbc7','#ef8a62','#b2182b'], N=256)
++
++
++def plot_single(ax, data, title, cmap, vmin, vmax):
++    im = ax.imshow(data, vmin=vmin, vmax=vmax, cmap=cmap, aspect='auto', interpolation='nearest')
++    ax.set_title(title, fontsize=9); ax.invert_yaxis(); ax.tick_params(labelsize=6)
++    return im
++
++
++def visualize_capacity_only(caps, names, xs, ys, out_dir):
++    for idx, (h, n) in enumerate(zip(caps, names)):
++        fig = plt.figure(figsize=(max(xs*0.02,10), max(ys*0.02,10)))
++        plt.imshow(h, vmin=-10, vmax=10, cmap='coolwarm_r'); plt.title(n)
++        ax = plt.gca(); ax.invert_yaxis()
++        cax = fig.add_axes([ax.get_position().x1+0.005, ax.get_position().y0, 0.005, ax.get_position().height])
++        plt.colorbar(cax=cax)
++        plt.savefig(f'{out_dir}/heatmap_{idx}.pdf'); plt.close()
++    print(f'  Saved {len(names)} heatmaps to {out_dir}/')
++
++
++def visualize_congestion(caps, dems, ress, names, xs, ys, out_dir, tag=''):
++    n = len(names); pre = f'{tag}_' if tag else ''
++    cmap = make_overflow_cmap()
++
++    # Per-layer resource
++    nc = min(4,n); nr = math.ceil(n/nc)
++    fig, axes = plt.subplots(nr, nc, figsize=(4*nc, 3.5*nr), squeeze=False)
++    vm = max(max(np.max(np.abs(r)) for r in ress), 1.0)
++    for i in range(n):
++        r,c = divmod(i,nc); im = plot_single(axes[r][c], ress[i], names[i], cmap, -vm, vm)
++    for i in range(n, nr*nc): r,c = divmod(i,nc); axes[r][c].axis('off')
++    fig.suptitle(f'{tag} Resource per layer'.strip(), fontsize=12, fontweight='bold')
++    fig.colorbar(im, ax=axes, shrink=0.6, label='resource (neg=overflow)')
++    fig.tight_layout(rect=[0,0,0.92,0.96])
++    fig.savefig(f'{out_dir}/{pre}resource_per_layer.pdf', dpi=150); plt.close()
++
++    # Aggregated
++    ac, ad, ar = np.sum(caps,0), np.sum(dems,0), np.sum(caps,0)-np.sum(dems,0)
++    fig, axes = plt.subplots(1,3,figsize=(18,5))
++    im0 = plot_single(axes[0], ac, 'Capacity', 'Blues', 0, np.max(ac)); fig.colorbar(im0, ax=axes[0], shrink=0.7)
++    im1 = plot_single(axes[1], ad, 'Demand', 'Reds', 0, max(np.max(ad),1)); fig.colorbar(im1, ax=axes[1], shrink=0.7)
++    va = max(np.max(np.abs(ar)),1)
++    im2 = plot_single(axes[2], ar, 'Resource', cmap, -va, va); fig.colorbar(im2, ax=axes[2], shrink=0.7)
++    fig.suptitle(f'{tag} Aggregated Congestion'.strip(), fontsize=12, fontweight='bold')
++    fig.tight_layout(rect=[0,0,1,0.94])
++    fig.savefig(f'{out_dir}/{pre}congestion_aggregated.pdf', dpi=150); plt.close()
++
++    # Overflow diagnosis
++    ofc = np.zeros((ys,xs)); tot = 0; plo = []
++    for i in range(n):
++        of = np.maximum(dems[i]-caps[i],0); ofc += (of>0).astype(float)
++        lo = np.sum(of); plo.append(lo); tot += lo
++    fig, axes = plt.subplots(1,2,figsize=(14,5))
++    im = axes[0].imshow(ofc, cmap='hot_r', vmin=0, vmax=max(np.max(ofc),1), aspect='auto', interpolation='nearest')
++    axes[0].invert_yaxis(); axes[0].set_title('Overflow hotspot map'); fig.colorbar(im, ax=axes[0], shrink=0.7)
++    colors = ['#d73027' if v>0 else '#4575b4' for v in plo]
++    axes[1].barh(range(n), plo, color=colors); axes[1].set_yticks(range(n))
++    axes[1].set_yticklabels(names, fontsize=7); axes[1].set_title(f'Per-layer overflow (total={tot:.1f})')
++    axes[1].invert_yaxis()
++    fig.suptitle(f'{tag} Overflow Diagnosis'.strip(), fontsize=12, fontweight='bold')
++    fig.tight_layout(rect=[0,0,1,0.94])
++    fig.savefig(f'{out_dir}/{pre}overflow_diagnosis.pdf', dpi=150); plt.close()
++
++    # Utilization histogram
++    fig, ax = plt.subplots(figsize=(8,4))
++    au = np.concatenate([d/np.where(c>0,c,1) for c,d in zip(caps,dems)]).flatten()
++    ax.hist(au, bins=100, range=(0,2), color='steelblue', edgecolor='white', linewidth=0.3)
++    ax.axvline(1, color='red', ls='--', lw=1.5, label='capacity=demand')
++    pct = np.mean(au>1)*100
++    ax.set_xlabel('Utilization'); ax.set_ylabel('# edges')
++    ax.set_title(f'{tag} Utilization ({pct:.2f}% overflowed)'.strip()); ax.legend()
++    fig.tight_layout()
++    fig.savefig(f'{out_dir}/{pre}utilization_histogram.pdf', dpi=150); plt.close()
++
++    print(f'  [{tag or "run"}] overflow={tot:.1f}, {pct:.2f}% edges overflowed, worst={names[np.argmax(plo)]}')
++    return tot, plo
++
++
++def print_comparison_table(logs):
++    all_r = {}
++    for lp in logs:
++        with open(lp) as f: res = parse_cugr2_log(f.read())
++        lab = os.path.basename(lp).replace('.log','').replace('.txt','')
++        all_r[lab] = {r['benchmark']: r for r in res}
++    benchmarks = []
++    for lab, res in all_r.items():
++        for b in res:
++            if b not in benchmarks: benchmarks.append(b)
++    labels = list(all_r.keys())
++    hdr = f"{'Benchmark':<30}"
++    for l in labels: hdr += f" | {'OF':>5} {'WL':>12} {'Vias':>10}  ({l})"
++    print(hdr); print('-'*len(hdr))
++    for b in benchmarks:
++        row = f"{b:<30}"
++        for l in labels:
++            r = all_r[l].get(b, {})
++            of = r.get('overflow','-'); wl = r.get('wirelength','-'); vi = r.get('vias','-')
++            if isinstance(wl,float): wl = f"{wl/1e6:.2f}M"
++            row += f" | {of:>5} {wl:>12} {vi:>10}"
++        print(row)
++
++
++def main():
++    p = argparse.ArgumentParser(description='CUGR2 Congestion Visualization')
++    p.add_argument('--dir', default='.'); p.add_argument('--out', default='figs')
++    p.add_argument('--capacity_only', action='store_true')
++    p.add_argument('--dir_a', default=None); p.add_argument('--dir_b', default=None)
++    p.add_argument('--label_a', default='Run_A'); p.add_argument('--label_b', default='Run_B')
++    p.add_argument('--parse_log', nargs='+', default=None)
++    p.add_argument('--tag', default='')
++    args = p.parse_args()
++    os.makedirs(args.out, exist_ok=True)
++
++    if args.parse_log:
++        print_comparison_table(args.parse_log); return
++
++    if args.dir_a and args.dir_b:
++        for d, lab in [(args.dir_a, args.label_a), (args.dir_b, args.label_b)]:
++            if not os.path.exists(f'{d}/demand.txt'):
++                print(f'  Warning: {d}/demand.txt missing. Apply GridGraph.cpp patch.'); continue
++            n,xs,ys,nm,ca = read_heatmap(f'{d}/heatmap.txt'); _,_,_,_,de = read_heatmap(f'{d}/demand.txt')
++            visualize_congestion(ca,de,[ca[i]-de[i] for i in range(n)],nm,xs,ys,args.out,tag=lab)
++        return
++
++    cap_file = f'{args.dir}/heatmap.txt'
++    if not os.path.exists(cap_file): print(f'Error: {cap_file} not found'); sys.exit(1)
++    n,xs,ys,nm,ca = read_heatmap(cap_file)
++    if args.capacity_only:
++        visualize_capacity_only(ca,nm,xs,ys,args.out); return
++    dem_file = f'{args.dir}/demand.txt'
++    if not os.path.exists(dem_file):
++        print(f'Warning: {dem_file} not found. Falling back to capacity-only.')
++        visualize_capacity_only(ca,nm,xs,ys,args.out); return
++    _,_,_,_,de = read_heatmap(dem_file)
++    visualize_congestion(ca,de,[ca[i]-de[i] for i in range(n)],nm,xs,ys,args.out,tag=args.tag)
++
++if __name__ == '__main__':
++    main()
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 0afbaf9..0100501 100755
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -89,7 +89,7 @@ include_directories(${PATH_CUGR})
+ #################
+ 
+ # TODO: set static under release mode only
+-set_target_properties(route PROPERTIES LINK_FLAGS "-static -Wl,--whole-archive -rdynamic -lpthread -Wl,--no-whole-archive")
++set_target_properties(route PROPERTIES LINK_FLAGS "-Wl,--whole-archive -rdynamic -lpthread -Wl,--no-whole-archive")
+ 
+ # LEF/DEF
+ target_link_libraries(route lef)
+diff --git a/src/global.h b/src/global.h
+index 4614ee8..b15c5cf 100755
+--- a/src/global.h
++++ b/src/global.h
+@@ -54,26 +54,34 @@ struct Parameters {
+     std::string dgr_file;
+     std::string dgr_tree_file; // whether DGR picks new trees, if it is not empty, then load the new tree
+     int threads = 1;
+-    int new_sort = 0; // new sort, which uses the number of available edges in DAG as the first priority. 1: enable; 0: disable. (1118-now disabled since it looks has bugs)
++    int new_sort = 0; // new sort, which uses the number of available edges in DAG as the first priority. 1: enable; 0: disable.
+     int phase2 = 1; // 1: enable phase 2; 0: disable phase 2
+     int consider_via = 1; // 1: consider influence of vias and pins to congestion; 0: ignore it. (Like DAC'23 ILP paper)
+-    // 
+-    const double weight_wire_length = 0.5;
+-    double weight_via_number = 4.0; // used in maze routing to estimate via cost for a turning point
+-    const double weight_short_area = 500.0;
++    int overflow_mode = 0; // 0: original CUGR2 defaults; 1: overflow-priority preset
++    //
++    // ======== TUNABLE COST WEIGHTS ========
++    // wire_cost = length * (unit_wire_cost + unit_short_cost * logistic(capacity - demand, slope))
++    //   where unit_wire_cost  = weight_wire_length / m2_pitch          (pure wirelength term)
++    //         unit_short_cost = weight_short_area / m2_pitch^2 * width (congestion penalty term)
++    //   The ratio weight_short_area / weight_wire_length controls the overflow-vs-wirelength tradeoff.
++    //   Original CUGR2: 500/0.5 = 1000x.  Overflow mode: 1500/0.5 = 3000x.
++    //
++    double weight_wire_length = 0.5;    // [CLI: -wl]   wirelength cost weight (lower ? less WL emphasis)
++    double weight_via_number = 4.0;     // [CLI: -via_cost] via cost in maze routing
++    double weight_short_area = 500.0;   // [CLI: -wsa]  congestion/overflow penalty weight (higher ? avoid overflow harder)
+     //
+     const int min_routing_layer = 1;
+-    const double cost_logistic_slope = 1.0;
+-    const double max_detour_ratio = 0.25; // allowed stem length increase to trunk length ratio
+-    const int target_detour_count = 20;
+-    double via_multiplier = 2.0;
++    double cost_logistic_slope = 1.0;   // [CLI: -cls]  logistic steepness in pattern routing (higher ? sharper penalty near capacity)
++    double max_detour_ratio = 0.25;     // [CLI: -mdr]  max allowed stem-length increase / trunk-length for detours
++    int target_detour_count = 20;       // [CLI: -tdc]  number of detour candidates explored per scaffold
++    double via_multiplier = 2.0;        // [CLI: -vm]   multiplier for via-induced demand estimation
+     //
+-    const double maze_logistic_slope = 0.5;
++    double maze_logistic_slope = 0.5;   // [CLI: -mls]  logistic steepness in maze routing (higher ? stronger congestion avoidance)
+     //
+-    const double pin_patch_threshold = 20.0;
++    double pin_patch_threshold = 20.0;
+     const int pin_patch_padding = 1;
+-    const double wire_patch_threshold = 2.0;
+-    const double wire_patch_inflation_rate = 1.2;
++    double wire_patch_threshold = 2.0;
++    double wire_patch_inflation_rate = 1.2;
+     //
+     const bool write_heatmap = true;
+     
+@@ -82,6 +90,27 @@ struct Parameters {
+             log() << "Too few args..." << std::endl;
+             exit(1);
+         }
++        // --- First pass: detect -overflow_mode so it sets defaults before individual overrides ---
++        for (int i = 1; i < argc; i++) {
++            if (strcmp(argv[i], "-overflow_mode") == 0) {
++                overflow_mode = std::stoi(argv[++i]);
++                break;
++            }
++        }
++        if (overflow_mode == 1) {
++            // Overflow-priority preset (conservative):
++            //   - Only increase congestion penalty and detour search space
++            //   - Keep wirelength weight, logistic slopes, via params at original values
++            //   - This preserves maze routing quality (stage 3) while making
++            //     pattern routing (stages 1 & 2) more overflow-aware
++            weight_short_area     = 1500.0; // was 500.0  (3x congestion penalty)
++            max_detour_ratio      = 0.4;    // was 0.25   (60% more detour budget)
++            target_detour_count   = 30;     // was 20     (50% more candidates)
++            // Everything else stays at original CUGR2 defaults:
++            //   weight_wire_length = 0.5, cost_logistic_slope = 1.0,
++            //   maze_logistic_slope = 0.5, via_multiplier = 2.0
++        }
++        // --- Second pass: parse all flags (individual flags override overflow_mode preset) ---
+         for (int i = 1; i < argc; i++) {
+             if (strcmp(argv[i], "-lef") == 0) {
+                 lef_file = argv[++i];
+@@ -101,8 +130,26 @@ struct Parameters {
+                 phase2 = std::stoi(argv[++i]);
+             } else if (strcmp(argv[i], "-consider_via") == 0) {
+                 consider_via = std::stoi(argv[++i]);
+-            }else if (strcmp(argv[i], "-via_cost") == 0) {
++            } else if (strcmp(argv[i], "-via_cost") == 0) {
+                 weight_via_number = std::stod(argv[++i]);
++            } else if (strcmp(argv[i], "-overflow_mode") == 0) {
++                ++i; // already parsed in first pass
++            }
++            // === NEW tunable cost parameters ===
++            else if (strcmp(argv[i], "-wl") == 0) {
++                weight_wire_length = std::stod(argv[++i]);
++            } else if (strcmp(argv[i], "-wsa") == 0) {
++                weight_short_area = std::stod(argv[++i]);
++            } else if (strcmp(argv[i], "-cls") == 0) {
++                cost_logistic_slope = std::stod(argv[++i]);
++            } else if (strcmp(argv[i], "-mls") == 0) {
++                maze_logistic_slope = std::stod(argv[++i]);
++            } else if (strcmp(argv[i], "-mdr") == 0) {
++                max_detour_ratio = std::stod(argv[++i]);
++            } else if (strcmp(argv[i], "-tdc") == 0) {
++                target_detour_count = std::stoi(argv[++i]);
++            } else if (strcmp(argv[i], "-vm") == 0) {
++                via_multiplier = std::stod(argv[++i]);
+             }
+             else {
+                 log() << "Unrecognized arg..." << std::endl;
+@@ -119,7 +166,16 @@ struct Parameters {
+         log() << "threads : " << threads  << std::endl;
+         log() << "sort    : " << new_sort  << std::endl;
+         log() << "phase2  : " << phase2  << std::endl;
+-        log() << "consider_via  : " << consider_via  << std::endl;
++        log() << "consider_via     : " << consider_via  << std::endl;
++        log() << "overflow_mode    : " << overflow_mode  << std::endl;
++        log() << "weight_wire_len  : " << weight_wire_length << std::endl;
++        log() << "weight_short_area: " << weight_short_area << std::endl;
++        log() << "weight_via_number: " << weight_via_number << std::endl;
++        log() << "cost_logistic_sl : " << cost_logistic_slope << std::endl;
++        log() << "maze_logistic_sl : " << maze_logistic_slope << std::endl;
++        log() << "max_detour_ratio : " << max_detour_ratio << std::endl;
++        log() << "target_detour_cnt: " << target_detour_count << std::endl;
++        log() << "via_multiplier   : " << via_multiplier << std::endl;
+         log() << std::endl;
+     }
+ };
+\ No newline at end of file
+diff --git a/src/gr/GlobalRouter.cpp b/src/gr/GlobalRouter.cpp
+index 3801e24..4c45807 100755
+--- a/src/gr/GlobalRouter.cpp
++++ b/src/gr/GlobalRouter.cpp
+@@ -315,6 +315,10 @@ void GlobalRouter::printStatistics() const {
+     
+     // Open the file for writing
+     std::ofstream outFile("capacity3D.txt");
++    // DeepDGR: dump every overflowing edge for downstream analysis.
++    std::ofstream ofEdges("overflow_edges.txt");
++    ofEdges << "# layer x y direction usage capacity overflow\n";
++    int ofEdgeCount = 0;
+ 
+     for (int layerIndex = parameters.min_routing_layer; layerIndex < gridGraph.getNumLayers(); layerIndex++) {
+         unsigned direction = gridGraph.getLayerDirection(layerIndex);
+@@ -342,7 +346,19 @@ void GlobalRouter::printStatistics() const {
+                 }
+ 
+                 if (usage > 0.0 && usage > capacity) {
+-                    overflow += usage - capacity;
++                    CapacityT of = usage - capacity;
++                    overflow += of;
++                    // DeepDGR: dump this overflow edge.
++                    ofEdges << layerIndex << " " << x << " " << y << " "
++                            << direction << " " << usage << " " << capacity
++                            << " " << of << "\n";
++                    log() << "OVERFLOW_EDGE layer=" << layerIndex
++                          << " x=" << x << " y=" << y
++                          << " dir=" << direction
++                          << " usage=" << usage
++                          << " cap=" << capacity
++                          << " of=" << of << std::endl;
++                    ++ofEdgeCount;
+                 }
+             }
+             // Start a new line after writing all y values for a given x
+@@ -352,6 +368,9 @@ void GlobalRouter::printStatistics() const {
+ 
+     // Close the file
+     outFile.close();
++    ofEdges.close();
++    log() << "DeepDGR: wrote " << ofEdgeCount
++          << " overflow edges to overflow_edges.txt" << std::endl;
+ 
+     
+     log() << "wire length (metric):  " << wireLength / gridGraph.getM2Pitch() << std::endl;
+@@ -513,4 +532,4 @@ void GlobalRouter::readDGRTree(){
+         }
+     }
+     log() << "finish reading dgr tree..." << std::endl;
+-}
++}
+\ No newline at end of file
+diff --git a/src/gr/GridGraph.cpp b/src/gr/GridGraph.cpp
+index 7e6be5b..6dc6ebe 100755
+--- a/src/gr/GridGraph.cpp
++++ b/src/gr/GridGraph.cpp
+@@ -605,9 +605,12 @@ void GridGraph::write(const std::string heatmap_file) const {
+         ss << layerNames[layerIndex] << std::endl;
+         for (int y = 0; y < ySize; y++) {
+             for (int x = 0; x < xSize; x++) {
+-                // ss << (graphEdges[layerIndex][x][y].capacity - graphEdges[layerIndex][x][y].demand)
+-                ss << (graphEdges[layerIndex][x][y].capacity)
+-                     << (x == xSize - 1 ? "" : " ");
++                // DeepDGR: write congestion = demand - capacity.
++                // Positive value ==> overflow (red in coolwarm_r).
++                // Negative value ==> slack   (blue in coolwarm_r).
++                const auto& e = graphEdges[layerIndex][x][y];
++                CapacityT congestion = e.demand - e.capacity;
++                ss << congestion << (x == xSize - 1 ? "" : " ");
+             }
+             ss << std::endl;
+         }
+@@ -615,4 +618,4 @@ void GridGraph::write(const std::string heatmap_file) const {
+     std::ofstream fout(heatmap_file);
+     fout << ss.str();
+     fout.close();
+-}
++}
+\ No newline at end of file

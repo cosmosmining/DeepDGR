@@ -1,0 +1,92 @@
+module	py_compile (venv python -m py_compile)	import on Mac, with tests/shims for missing torch_scatter/seaborn	import on Mac, bare venv (no torch_scatter, no seaborn)	smoke test	exercised by
+compare_e2e_vs_supervised.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: deepdgr_e2e.py needs the compiled package torch_scatter (see requirements.txt: install the wheel 	none (import only)	
+compare_heatmaps.py	ok	yes	yes	none (import only)	
+congestion_breakdown.py	ok	yes	yes	pass	test_ispd1819_io
+congestion_viz.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: util.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that ma	none (import only)	
+data_process_CUGR2.py	ok	yes	yes	none (needs CUGR2 + a benchmark: scripts/smoke.sh step 1, not run here)	
+data.py	ok	yes	yes	pass	test_dgr_core,test_fastdgr_cli,test_gnn,test_ispd1819_io,test_ispd1819_opt,test_selftests,test_supervised,test_warmstart
+deepdgr_e2e.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: deepdgr_e2e.py needs the compiled package torch_scatter (see requirements.txt: install the wheel 	pass	test_gnn,test_supervised
+deepdgr_gnn_multi.py	ok	yes	yes	pass	test_gnn
+deepdgr_gnn_optimized.py	ok	yes	yes	none (import only)	
+deepdgr_graph_from_dgr.py	ok	yes	yes	none (import only)	
+dgr_fast.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: util.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that ma	pass	test_dgr_core,test_fastdgr_cli,test_gnn,test_selftests,test_supervised,test_warmstart
+discrete_refine.py	ok	yes	yes	pass	test_dgr_core,test_fastdgr_cli,test_gnn,test_selftests,test_supervised,test_warmstart
+drcu_terms.py	ok	yes	yes	pass	test_b1_tools
+e2e_stream.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: deepdgr_e2e.py needs the compiled package torch_scatter (see requirements.txt: install the wheel 	pass	test_gnn,test_supervised
+evaluate_pipeline.py	ok	yes	yes	none (import only)	
+fastdgr_core.py	ok	yes	yes	pass	test_dgr_core,test_fastdgr_cli,test_gnn,test_selftests,test_supervised,test_warmstart
+gen_synth_batch.py	ok	yes	yes	none (import only)	
+gen_synth_ispd.py	ok	yes	yes	none (import only)	
+generate_compact_graphs.py	ok	yes	yes	none (import only)	
+generate_e2e_graphs.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: util.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that ma	pass	test_dgr_core,test_fastdgr_cli,test_gnn,test_selftests,test_supervised,test_warmstart
+generate_scratch_benchmarks.py	ok	yes	yes	pass	test_dgr_core,test_fastdgr_cli,test_gnn,test_selftests,test_supervised,test_warmstart
+generate_synthetic_v2.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: util.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that ma	pass	test_selftests
+guide_writer.py	ok	yes	yes	pass	test_fastdgr_cli,test_selftests
+imf_core.py	ok	yes	yes	none (import only)	
+imf_field.py	ok	yes	yes	none (import only)	
+imf_pareto.py	ok	yes	yes	none (import only)	
+iso_compare.py	ok	yes	yes	none (import only)	
+ispd1819_gropt_dr.py	ok	yes	yes	pass	test_ispd1819_opt
+ispd1819_gropt.py	ok	yes	yes	pass	test_ispd1819_opt
+ispd1819_rrr_adm.py	ok	yes	yes	pass	test_ispd1819_opt
+ispd1819_rrr.py	ok	yes	yes	pass	test_ispd1819_opt
+ispd1819_summary.py	ok	yes	yes	pass	test_b1_tools
+ispd1819_to_igr.py	ok	yes	yes	pass	test_b1_tools,test_ispd1819_io,test_ispd1819_opt
+ispd24_adapter.py	ok	yes	yes	pass	test_selftests
+ispd25_adapter.py	ok	yes	yes	pass	test_ispd1819_io
+main_stochastic.py	ok	yes	yes	pass	test_dgr_core,test_warmstart
+make_color_plots.py	ok	yes	yes	none (import only)	
+make_figset.py	ok	yes	yes	none (import only)	
+make_pareto.py	ok	yes	yes	none (import only)	
+model.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: model.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that m	pass	test_dgr_core,test_fastdgr_cli,test_selftests,test_warmstart
+optimize_final.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: util.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that ma	none (import only)	
+overflow_curve.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: util.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that ma	none (import only)	
+plot_scatter12_pro.py	ok	yes	yes	none (import only)	
+render_overflow_maps.py	ok	yes	yes	none (import only)	
+route_export.py	ok	yes	yes	pass	test_ispd1819_io,test_ispd1819_opt
+route_scatter12.py	ok	yes	yes	none (import only)	
+route2guide_patch.py	ok	yes	yes	pass	test_b1_tools
+run_step1_cross_e2e_64_3.py	ok	yes	yes	none (import only)	
+scaling_diverse.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: deepdgr_e2e.py needs the compiled package torch_scatter (see requirements.txt: install the wheel 	none (import only)	
+step1_utils.py	ok	yes	yes	none (import only)	
+test_fastdgr.py	ok	yes	yes	pass	test_selftests
+test_gnn_all6.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: deepdgr_e2e.py needs the compiled package torch_scatter (see requirements.txt: install the wheel 	none (import only)	
+test_ispd24_adapter.py	ok	yes	yes	pass	test_selftests
+test.py	ok	yes	yes	none (Ray Tune search: needs ray, CUGR2 and benchmarks)	
+timing_weights.py	ok	yes	yes	pass	test_ispd1819_io
+train_all6_robust.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: deepdgr_e2e.py needs the compiled package torch_scatter (see requirements.txt: install the wheel 	none (import only)	
+train_cached.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: deepdgr_e2e.py needs the compiled package torch_scatter (see requirements.txt: install the wheel 	none (import only)	
+train_distributed.py	ok	yes	yes	pass	test_gnn,test_supervised
+train_scalable.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: deepdgr_e2e.py needs the compiled package torch_scatter (see requirements.txt: install the wheel 	none (import only)	
+tree_topology.py	ok	yes	yes	pass	test_ispd1819_io
+tune_cugr2.py	ok	yes	yes	none (import only)	
+util.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: util.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that ma	pass	test_dgr_core,test_fastdgr_cli,test_gnn,test_selftests,test_supervised,test_warmstart
+verify_numbers.py	ok	yes	yes	pass	test_selftests
+visualize_heatmap_v3.py	ok	yes	yes	none (import only)	
+warmstart_converge.py	ok	yes	no (clear ImportError, optional/native package missing): ImportError: util.py needs the compiled package torch_scatter (see requirements.txt: install the wheel that ma	none (import only)	
+scripts/b1_flow.sh	bash -n ok	n/a	n/a	none (needs a prepared design + ISPD24 evaluator; refusal checked; its Python steps pass in test_b1_tools/test_ispd1819_opt)	
+scripts/setup_cugr2.sh	bash -n ok	n/a	n/a	none	
+scripts/smoke.sh	bash -n ok	n/a	n/a	none (needs CUGR2 + benchmark; refusal on missing env vars checked)	
+scripts/verify.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_dr_pick.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_drcu.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_gr.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_igr_gpu.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_prep.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_rrr.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_rrr_dr.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_rrr_dr_submit.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_rrr_submit.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_submit.sh	bash -n ok	n/a	n/a	none	
+slurm/ispd1819_summary.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_compact_gen.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_e2e.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_e2estream.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_final.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_gen_big.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_gen_ispd.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_gencong.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_train.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_train_ddp.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_train_fullsize.sh	bash -n ok	n/a	n/a	none	
+slurm/submit_traincached.sh	bash -n ok	n/a	n/a	none	
